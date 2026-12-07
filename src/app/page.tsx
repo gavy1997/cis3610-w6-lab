@@ -1,4 +1,4 @@
-  "use client";
+"use client";
 
 import { useState, useEffect, FormEvent } from "react";
 
@@ -50,7 +50,18 @@ export default function ResourceDirectoryPage() {
       return;
     }
 
-    setItems((prev) => [data.item, ...prev]);
+    const createdItem = data.item ?? data.data ?? data;
+    if (!createdItem || !createdItem.category) {
+      setStatusMsg("Saved, but response item format was unexpected.");
+      const refreshRes = await fetch("/api/resources");
+      if (refreshRes.ok) {
+        const refreshJson = await refreshRes.json();
+        setItems(refreshJson.items || []);
+      }
+      return;
+    }
+
+    setItems((prev) => [createdItem, ...prev.filter(Boolean)]);
     setTitle("");
     setUrl("");
     setStatusMsg("Resource added.");
@@ -123,12 +134,19 @@ export default function ResourceDirectoryPage() {
 
         <section aria-labelledby="list-heading" className="space-y-3">
           <h2 id="list-heading" className="text-lg font-semibold">Saved Resources ({items.length})</h2>
-          {items.map((item) => (
-            <article key={item.id} className="bg-white p-4 rounded-lg shadow-sm border">
-              <span className="text-xs uppercase font-semibold text-blue-600">{item.category}</span>
+          {items.filter(Boolean).map((item, idx) => (
+            <article key={item.id ?? idx} className="bg-white p-4 rounded-lg shadow-sm border">
+              <span className="text-xs uppercase font-semibold text-blue-600">
+                {item?.category ?? "resource"}
+              </span>
               <h3 className="font-medium text-base mt-1">
-                <a href={item.url} target="_blank" rel="noopener noreferrer" className="hover:underline">
-                  {item.title}
+                <a
+                  href={item?.url ?? "#"}
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  className="hover:underline"
+                >
+                  {item?.title ?? "Untitled Resource"}
                 </a>
               </h3>
             </article>
